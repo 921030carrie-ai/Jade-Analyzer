@@ -6,14 +6,192 @@ const uploadedPhotos = {};
 async function init() {
   const res = await fetch("./data/jade_rules.json");
   rulesData = await res.json();
-  renderStep();
+
+  document.getElementById("mode-photo-btn").addEventListener("click", openPhotoMode);
+  document.getElementById("mode-quiz-btn").addEventListener("click", () => {
+    currentStepIndex = 0;
+    renderStep();
+  });
 }
 
+function showView(viewId) {
+  ["home-area", "photo-mode-area", "quiz-area", "result-area"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (id === viewId) {
+      el.classList.remove("hidden");
+    } else {
+      el.classList.add("hidden");
+    }
+  });
+}
+
+/* =========================
+   模式一：單獨拍照／選照片分析
+   ========================= */
+function openPhotoMode(existingDataUrl = null, analysisHtml = "") {
+  showView("photo-mode-area");
+  const area = document.getElementById("photo-mode-area");
+
+  const previewSection = existingDataUrl
+    ? `
+      <div class="photo-preview-wrap">
+        <img id="standalone-img" src="${existingDataUrl}" alt="待分析玉石照片" class="photo-preview" />
+        <div>
+          <button id="run-analysis-btn" type="button">開始初步分析</button>
+          <button id="clear-standalone-btn" type="button" class="secondary-btn">重選照片</button>
+        </div>
+      </div>
+    `
+    : `<p class="photo-hint">請先拍照或從電腦／相簿選擇一張和闐玉照片（建議在自然光下拍攝）。</p>`;
+
+  area.innerHTML = `
+    <section class="card">
+      <h2>拍照／選照片快速分析</h2>
+      <p class="guide">本模式會在你的瀏覽器本機端分析照片的明暗、色調偏暖／偏黃綠與飽和度特徵，提供初步的產地傾向參考；照片不會上傳到外部伺服器。</p>
+
+      <div class="photo-box">
+        <div class="photo-header">
+          <strong>匯入照片</strong>
+          <div class="btn-group">
+            <label class="camera-btn">
+              開啟相機拍照
+              <input id="standalone-camera-input" type="file" accept="image/*" capture="environment" hidden />
+            </label>
+            <label class="camera-btn alt">
+              從相簿／電腦選圖
+              <input id="standalone-file-input" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+        ${previewSection}
+      </div>
+
+      ${analysisHtml}
+
+      <div class="actions">
+        <button id="photo-back-home-btn" type="button" class="secondary-btn">返回首頁</button>
+        <button id="switch-to-quiz-btn" type="button">改用 5 步問題排查</button>
+      </div>
+    </section>
+  `;
+
+  const handleFile = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      openPhotoMode(reader.result, "");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  document.getElementById("standalone-camera-input").addEventListener("change", handleFile);
+  document.getElementById("standalone-file-input").addEventListener("change", handleFile);
+
+  const clearBtn = document.getElementById("clear-standalone-btn");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => openPhotoMode(null, ""));
+  }
+
+  const runBtn = document.getElementById("run-analysis-btn");
+  if (runBtn) {
+    runBtn.addEventListener("click", () => analyzeImageWithCanvas(existingDataUrl));
+  }
+
+  document.getElementById("photo-back-home-btn").addEventListener("click", () => showView("home-area"));
+  document.getElementById("switch-to-quiz-btn").addEventListener("click", () => {
+    currentStepIndex = 0;
+    renderStep();
+  });
+}
+
+function analyzeImageWithCanvas(dataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    const size = 120;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+
+    let rSum = 0, gSum = 0, bSum = 0, satSum = 0, lumSum = 0;
+    const count = size * size;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      rSum += r;
+      gSum += g;
+      bSum += b;
+
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+      satSum += sat;
+      lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+
+    const rAvg = Math.round(rSum / count);
+    const gAvg = Math.round(gSum / count);
+    const bAvg = Math.round(bSum / count);
+    const satAvg = Math.round((satSum / count) * 100);
+    const lumAvg = Math.round(lumSum / count);
+
+    let guessTitle = "";
+    let guessDetail = "";
+    let riskNote = "";
+
+    if (gAvg > bAvg + 15 && rAvg > bAvg + 10) {
+      guessTitle = "色調偏黃綠／暖黃（留意韓料或帶黃沁皮色）";
+      guessDetail = "照片整體黃綠成分較高。若為無皮色白玉卻明顯發黃綠且偏蠟質光澤，需留意韓料（硬度約 5.5、密度較低）的可能。";
+    } else if (lumAvg > 185 && satAvg < 12) {
+      guessTitle = "高白低飽和（留意俄料瓷白感或青海料透白）";
+      guessDetail = "畫面亮度高且偏冷白／瓷白。建議切換自然光對比是否生硬死白（俄料）或偏半透明水透（青海料）。";
+    } else if (rAvg >= gAvg && gAvg >= bAvg && satAvg <= 25) {
+      guessTitle = "柔和暖白調（較貼近新疆料奶白氣質）";
+      guessDetail = "畫面呈溫潤微暖的淺色調，初步與新疆料的奶白油脂氣質相符，但仍需以實物上手糯感為準。";
+    } else {
+      guessTitle = "混合色調／受背景光線影響較大";
+      guessDetail = "照片可能受到環境燈光、背景布色或皮色反光影響，無法單純以平均色調歸類產地。";
+    }
+
+    if (satAvg > 32) {
+      riskNote = `<div class="result-box risk-high"><h3>皮色／染色提醒</h3><p>照片中偵測到較高飽和度色塊（平均飽和度 ${satAvg}%）。若這是籽料皮色，請特別留意顏色是否過於豔麗單一、或裂隙處是否有色素堆積，並建議手盤確認皮色處是否吃油。</p></div>`;
+    } else {
+      riskNote = `<div class="result-box risk-normal"><h3>皮色／染色提醒</h3><p>照片整體飽和度偏低，未見大面積高豔麗染色色塊。若要確認假籽料（滾筒＋酸洗假毛孔），仍建議實際檢查毛孔觸感是否發乾澀手。</p></div>`;
+    }
+
+    const analysisHtml = `
+      <div class="result-box">
+        <h3>初步影像分析結果</h3>
+        <div class="metrics-row">
+          <span class="metric-pill">平均 RGB：(${rAvg}, ${gAvg}, ${bAvg})</span>
+          <span class="metric-pill">平均亮度：${lumAvg} / 255</span>
+          <span class="metric-pill">平均飽和度：${satAvg}%</span>
+        </div>
+        <p><strong>${guessTitle}</strong></p>
+        <p>${guessDetail}</p>
+        <div class="disclaimer">
+          提醒：手機照片會受燈光、白平衡與背景影響，純前端影像分析僅作初步參考。建議點下方「<strong>改用 5 步問題排查</strong>」，搭配弱光 45° 斜射與上手盤玩結果一起確認。
+        </div>
+      </div>
+      ${riskNote}
+    `;
+
+    openPhotoMode(dataUrl, analysisHtml);
+  };
+  img.src = dataUrl;
+}
+
+/* =========================
+   模式二：5 步點選問題排查
+   ========================= */
 function renderStep() {
+  showView("quiz-area");
   const quizArea = document.getElementById("quiz-area");
-  const resultArea = document.getElementById("result-area");
-  resultArea.classList.add("hidden");
-  quizArea.classList.remove("hidden");
 
   const step = rulesData.steps[currentStepIndex];
   const savedChoice = selectedAnswers[step.id];
@@ -51,7 +229,7 @@ function renderStep() {
       <div class="photo-box">
         <div class="photo-header">
           <strong>本步放入照片（選填）</strong>
-          <label class="camera-btn">
+          <label class="camera-btn alt">
             選擇照片
             <input id="photo-input" type="file" accept="image/*" hidden />
           </label>
@@ -60,6 +238,7 @@ function renderStep() {
       </div>
 
       <div class="actions">
+        <button id="quiz-home-btn" type="button" class="secondary-btn">返回首頁</button>
         ${currentStepIndex > 0 ? `<button id="prev-btn" type="button" class="secondary-btn">上一題</button>` : ""}
         <button id="next-btn" type="button">${
           currentStepIndex === rulesData.steps.length - 1 ? "查看分析結果" : "下一步"
@@ -68,8 +247,9 @@ function renderStep() {
     </section>
   `;
 
-  const photoInput = document.getElementById("photo-input");
-  photoInput.addEventListener("change", (e) => {
+  document.getElementById("quiz-home-btn").addEventListener("click", () => showView("home-area"));
+
+  document.getElementById("photo-input").addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -113,10 +293,8 @@ function renderStep() {
 }
 
 function renderResult() {
-  const quizArea = document.getElementById("quiz-area");
+  showView("result-area");
   const resultArea = document.getElementById("result-area");
-  quizArea.classList.add("hidden");
-  resultArea.classList.remove("hidden");
 
   const totals = { xinjiang: 0, russia: 0, qinghai: 0, korea: 0 };
 
@@ -199,11 +377,13 @@ function renderResult() {
       }
 
       <div class="actions">
+        <button id="result-home-btn" type="button" class="secondary-btn">返回首頁</button>
         <button id="restart-btn" type="button">重新分析另一件</button>
       </div>
     </section>
   `;
 
+  document.getElementById("result-home-btn").addEventListener("click", () => showView("home-area"));
   document.getElementById("restart-btn").addEventListener("click", () => {
     currentStepIndex = 0;
     Object.keys(selectedAnswers).forEach((k) => delete selectedAnswers[k]);
