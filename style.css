@@ -16,6 +16,43 @@ body {
   margin-bottom: 20px;
 }
 
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 22px;
+  border: 2px solid #dcd8ce;
+  border-radius: 12px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-card:hover {
+  border-color: #2f4f4f;
+  transform: translateY(-2px);
+}
+
+.mode-icon {
+  font-size: 1.8rem;
+}
+
+.mode-desc {
+  font-size: 0.9rem;
+  color: #666;
+  line-height: 1.5;
+}
+
 .card {
   background: #fff;
   border-radius: 12px;
@@ -35,6 +72,7 @@ body {
   padding: 12px;
   border-radius: 6px;
   color: #444;
+  line-height: 1.5;
 }
 
 .options {
@@ -58,7 +96,7 @@ body {
   border: 1px dashed #c8c4b8;
   border-radius: 10px;
   padding: 14px;
-  margin-bottom: 18px;
+  margin: 16px 0 18px;
   background: #fcfcfb;
 }
 
@@ -66,8 +104,15 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 8px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .camera-btn {
@@ -80,6 +125,10 @@ body {
   cursor: pointer;
 }
 
+.camera-btn.alt {
+  background: #2f4f4f;
+}
+
 .photo-hint {
   margin: 0;
   font-size: 0.9rem;
@@ -90,12 +139,13 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
 }
 
 .photo-preview {
-  max-width: 180px;
-  max-height: 140px;
+  max-width: 220px;
+  max-height: 180px;
   border-radius: 8px;
   object-fit: cover;
   border: 1px solid #ddd;
@@ -115,10 +165,26 @@ body {
   max-width: 180px;
 }
 
+.metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.metric-pill {
+  background: #f0eee8;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
 .actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 16px;
 }
 
 button {
@@ -151,6 +217,17 @@ button {
   background: #f5faf6;
 }
 
+.disclaimer {
+  font-size: 0.85rem;
+  color: #666;
+  background: #f7f7f4;
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin-top: 10px;
+}
+
 .hidden {
+  display: none;
+}.hidden {
   display: none;
 }
