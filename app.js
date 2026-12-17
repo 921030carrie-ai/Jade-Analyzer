@@ -3,26 +3,53 @@ let currentStepIndex = 0;
 const selectedAnswers = {};
 const uploadedPhotos = {};
 
-async function init() {
-  const res = await fetch("./data/jade_rules.json");
-  rulesData = await res.json();
-
-  document.getElementById("mode-photo-btn").addEventListener("click", openPhotoMode);
-  document.getElementById("mode-quiz-btn").addEventListener("click", () => {
-    currentStepIndex = 0;
-    renderStep();
-  });
-}
-
 function showView(viewId) {
   ["home-area", "photo-mode-area", "quiz-area", "result-area"].forEach((id) => {
     const el = document.getElementById(id);
+    if (!el) return;
     if (id === viewId) {
       el.classList.remove("hidden");
     } else {
       el.classList.add("hidden");
     }
   });
+}
+
+async function loadRulesIfNeeded() {
+  if (rulesData) return true;
+  try {
+    const res = await fetch("./data/jade_rules.json?v=2");
+    if (!res.ok) throw new Error("無法讀取 jade_rules.json");
+    rulesData = await res.json();
+    return true;
+  } catch (err) {
+    alert("題目資料載入失敗，請確認 data/jade_rules.json 路徑是否正確。");
+    console.error(err);
+    return false;
+  }
+}
+
+function init() {
+  // 確保一進入頁面就停留在純二選一首頁
+  showView("home-area");
+
+  const photoBtn = document.getElementById("mode-photo-btn");
+  const quizBtn = document.getElementById("mode-quiz-btn");
+
+  if (photoBtn) {
+    photoBtn.addEventListener("click", () => {
+      openPhotoMode(null, "");
+    });
+  }
+
+  if (quizBtn) {
+    quizBtn.addEventListener("click", async () => {
+      const ok = await loadRulesIfNeeded();
+      if (!ok) return;
+      currentStepIndex = 0;
+      renderStep();
+    });
+  }
 }
 
 /* =========================
@@ -99,7 +126,9 @@ function openPhotoMode(existingDataUrl = null, analysisHtml = "") {
   }
 
   document.getElementById("photo-back-home-btn").addEventListener("click", () => showView("home-area"));
-  document.getElementById("switch-to-quiz-btn").addEventListener("click", () => {
+  document.getElementById("switch-to-quiz-btn").addEventListener("click", async () => {
+    const ok = await loadRulesIfNeeded();
+    if (!ok) return;
     currentStepIndex = 0;
     renderStep();
   });
@@ -219,7 +248,7 @@ function renderStep() {
     : `<p class="photo-hint">可從電腦或相簿選擇一張照片放入，方便對照與留存。</p>`;
 
   quizArea.innerHTML = `
-    <section class="card">
+    <div class="card">
       <div class="progress">第 ${currentStepIndex + 1} / ${rulesData.steps.length} 步</div>
       <h2>${step.title}</h2>
       <p class="guide">${step.guide}</p>
@@ -244,7 +273,7 @@ function renderStep() {
           currentStepIndex === rulesData.steps.length - 1 ? "查看分析結果" : "下一步"
         }</button>
       </div>
-    </section>
+    </div>
   `;
 
   document.getElementById("quiz-home-btn").addEventListener("click", () => showView("home-area"));
@@ -355,7 +384,7 @@ function renderResult() {
     .join("");
 
   resultArea.innerHTML = `
-    <section class="card">
+    <div class="card">
       <h2>分析結果總覽</h2>
       ${originCardsHtml}
 
@@ -380,7 +409,7 @@ function renderResult() {
         <button id="result-home-btn" type="button" class="secondary-btn">返回首頁</button>
         <button id="restart-btn" type="button">重新分析另一件</button>
       </div>
-    </section>
+    </div>
   `;
 
   document.getElementById("result-home-btn").addEventListener("click", () => showView("home-area"));
