@@ -4,39 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>和闐玉產地與假籽料實操分析器</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <main class="container">
     <h1>和闐玉產地與假籽料實操分析器</h1>
-    <p class="subtitle">請選擇你想使用的分析模式：</p>
+    <p class="subtitle">請選擇你想使用的分析方式（第一頁僅顯示模式選擇，點選後才進入對應畫面）：</p>
 
-    <!-- 首頁雙選項 -->
-    <div id="home-area">
-      <div class="mode-grid">
-        <button id="mode-photo-btn" type="button" class="mode-card">
-          <span class="mode-icon">📷</span>
-          <strong>拍照／選照片快速分析</strong>
-          <span class="mode-desc">直接上傳玉石照片，由網頁即時偵測色調、亮度與對比特徵，給出初步參考。</span>
-        </button>
+    <!-- 第一頁：只有二選一 -->
+    <section id="home-area" class="mode-grid">
+      <button id="mode-photo-btn" type="button" class="mode-card">
+        <span class="mode-icon">📷</span>
+        <strong>拍照／選照片快速分析</strong>
+        <span class="mode-desc">直接進入拍照或選圖模式，由網頁即時偵測色調、亮度與對比特徵，給出初步參考。</span>
+      </button>
 
-        <button id="mode-quiz-btn" type="button" class="mode-card">
-          <span class="mode-icon">📋</span>
-          <strong>點選問題實戰排查</strong>
-          <span class="mode-desc">依照玉市老手 5 步法，從光澤、料型、弱光 45° 結構到皮色毛孔逐步判斷。</span>
-        </button>
-      </div>
-    </div>
+      <button id="mode-quiz-btn" type="button" class="mode-card">
+        <span class="mode-icon">📋</span>
+        <strong>點選問題實戰排查</strong>
+        <span class="mode-desc">進入 5 步實戰題目，從光澤、料型、弱光 45° 結構到皮色毛孔逐步判斷。</span>
+      </button>
+    </section>
 
-    <!-- 單獨拍照／選照片分析區 -->
-    <div id="photo-mode-area" class="hidden"></div>
+    <!-- 選擇照片後才出現 -->
+    <section id="photo-mode-area" class="hidden"></section>
 
-    <!-- 5 步問答區 -->
-    <div id="quiz-area" class="hidden"></div>
+    <!-- 選擇問題後才出現 -->
+    <section id="quiz-area" class="hidden"></section>
 
-    <!-- 問答結果區 -->
-    <div id="result-area" class="hidden"></div>
+    <!-- 問答完成後才出現 -->
+    <section id="result-area" class="hidden"></section>
   </main>
-  <script src="app.js"></script>
+
+  <script src="app.js?v=2"></script>
 </body>
 </html>
