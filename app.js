@@ -18,7 +18,7 @@ function showView(viewId) {
 async function loadRulesIfNeeded() {
   if (rulesData) return true;
   try {
-    const res = await fetch("./data/jade_rules.json?v=2");
+    const res = await fetch("./data/jade_rules.json?v=3");
     if (!res.ok) throw new Error("無法讀取 jade_rules.json");
     rulesData = await res.json();
     return true;
@@ -30,7 +30,6 @@ async function loadRulesIfNeeded() {
 }
 
 function init() {
-  // 確保一進入頁面就停留在純二選一首頁
   showView("home-area");
 
   const photoBtn = document.getElementById("mode-photo-btn");
@@ -53,7 +52,7 @@ function init() {
 }
 
 /* =========================
-   模式一：單獨拍照／選照片分析
+   模式一：單獨選照片分析
    ========================= */
 function openPhotoMode(existingDataUrl = null, analysisHtml = "") {
   showView("photo-mode-area");
@@ -69,21 +68,17 @@ function openPhotoMode(existingDataUrl = null, analysisHtml = "") {
         </div>
       </div>
     `
-    : `<p class="photo-hint">請先拍照或從電腦／相簿選擇一張和闐玉照片（建議在自然光下拍攝）。</p>`;
+    : `<p class="photo-hint">請從電腦資料夾或相簿選擇一張和闐玉照片（建議在自然光下拍攝）。</p>`;
 
   area.innerHTML = `
-    <section class="card">
-      <h2>拍照／選照片快速分析</h2>
+    <div class="card">
+      <h2>選照片快速分析</h2>
       <p class="guide">本模式會在你的瀏覽器本機端分析照片的明暗、色調偏暖／偏黃綠與飽和度特徵，提供初步的產地傾向參考；照片不會上傳到外部伺服器。</p>
 
       <div class="photo-box">
         <div class="photo-header">
           <strong>匯入照片</strong>
           <div class="btn-group">
-            <label class="camera-btn">
-              開啟相機拍照
-              <input id="standalone-camera-input" type="file" accept="image/*" capture="environment" hidden />
-            </label>
             <label class="camera-btn alt">
               從相簿／電腦選圖
               <input id="standalone-file-input" type="file" accept="image/*" hidden />
@@ -99,7 +94,7 @@ function openPhotoMode(existingDataUrl = null, analysisHtml = "") {
         <button id="photo-back-home-btn" type="button" class="secondary-btn">返回首頁</button>
         <button id="switch-to-quiz-btn" type="button">改用 5 步問題排查</button>
       </div>
-    </section>
+    </div>
   `;
 
   const handleFile = (e) => {
@@ -112,7 +107,6 @@ function openPhotoMode(existingDataUrl = null, analysisHtml = "") {
     reader.readAsDataURL(file);
   };
 
-  document.getElementById("standalone-camera-input").addEventListener("change", handleFile);
   document.getElementById("standalone-file-input").addEventListener("change", handleFile);
 
   const clearBtn = document.getElementById("clear-standalone-btn");
@@ -204,7 +198,7 @@ function analyzeImageWithCanvas(dataUrl) {
         <p><strong>${guessTitle}</strong></p>
         <p>${guessDetail}</p>
         <div class="disclaimer">
-          提醒：手機照片會受燈光、白平衡與背景影響，純前端影像分析僅作初步參考。建議點下方「<strong>改用 5 步問題排查</strong>」，搭配弱光 45° 斜射與上手盤玩結果一起確認。
+          提醒：照片會受燈光、白平衡與背景影響，純前端影像分析僅作初步參考。建議點下方「<strong>改用 5 步問題排查</strong>」，搭配弱光 45° 斜射與上手盤玩結果一起確認。
         </div>
       </div>
       ${riskNote}
